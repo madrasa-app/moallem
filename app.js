@@ -18,6 +18,12 @@
   const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   const uid = () => Math.random().toString(36).slice(2, 8);
   const money = n => ar(Number(n || 0)) + " ج";
+  const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+  function fmtDate(iso) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ""));
+    if (!m) return String(iso || "");
+    return ar(+m[3]) + " " + MONTHS[+m[2] - 1] + " " + ar(m[1]);
+  }
 
   /* ---------------- البيانات ---------------- */
   const seed = () => ({
@@ -158,7 +164,7 @@
 
     if ((a.last || []).length) {
       html += '<h2 class="sect">آخر الحضور</h2><div class="chips">' +
-        a.last.map(x => '<span class="chip ' + (x[1] ? "ok" : "bad") + '">' + esc(x[0]) + " · " + (x[1] ? "حاضر" : "غايب") + "</span>").join("") +
+        a.last.map(x => '<span class="chip ' + (x[1] ? "ok" : "bad") + '">' + esc(fmtDate(x[0])) + " · " + (x[1] ? "حاضر" : "غايب") + "</span>").join("") +
         "</div>";
     }
 
@@ -166,7 +172,7 @@
     if (!(p.gr || []).length) html += '<div class="card empty">لسه مفيش درجات مسجّلة.</div>';
     else {
       html += '<div class="card"><div class="list">' + p.gr.map(g =>
-        '<div class="item"><span class="grow"><b>' + esc(g.ti) + "</b><small>" + esc(g.d || "") + "</small></span>" +
+        '<div class="item"><span class="grow"><b>' + esc(g.ti) + "</b><small>" + esc(fmtDate(g.d || "")) + "</small></span>" +
         '<span class="chip ' + (g.sc * 2 >= g.mx ? "ok" : "bad") + '">' + ar(g.sc) + " / " + ar(g.mx) + "</span></div>").join("") + "</div></div>";
     }
 
@@ -177,7 +183,7 @@
       '<div><b>' + ar((f.r || []).length) + "</b><small>حركات</small></div></div>";
     if ((f.r || []).length) {
       html += '<div class="card" style="margin-top:10px"><div class="list">' + f.r.map(x =>
-        '<div class="item"><span class="grow"><b>' + money(x.am) + "</b><small>" + esc(x.no || "") + (x.d ? " · " + esc(x.d) : "") + "</small></span>" +
+        '<div class="item"><span class="grow"><b>' + money(x.am) + "</b><small>" + esc(x.no || "") + (x.d ? " · " + esc(fmtDate(x.d)) : "") + "</small></span>" +
         '<span class="chip ' + (x.pd ? "ok" : "bad") + '">' + (x.pd ? "مدفوع" : "متبقي") + "</span></div>").join("") + "</div></div>";
     }
     html += '<div class="note" style="margin-top:14px">الكود ده فيه بيانات طالب واحد بس، وبيتفتح من غير تسجيل. لو حد تاني شافه ميشوفش غيره.</div>';
@@ -259,7 +265,7 @@
   let ATTG = "";
   function dashAtt() {
     const gid = ATTG || (D.groups[0] || {}).id || "";
-    let h = '<div class="card"><h3>حضور النهاردة</h3><small>' + esc(today()) + "</small>" +
+    let h = '<div class="card"><h3>حضور النهاردة</h3><small>' + esc(fmtDate(today())) + "</small>" +
       '<label>المجموعة</label><select data-act="pickgroup">' +
       D.groups.map(g => '<option value="' + g.id + '"' + (g.id === gid ? " selected" : "") + ">" + esc(g.name) + "</option>").join("") +
       "</select>";
@@ -309,7 +315,7 @@
       h += '<h2 class="sect">درجات ' + esc(s.name) + " (" + ar(rows.length) + ")</h2>";
       if (!rows.length) h += '<div class="card empty">مفيش درجات مسجّلة.</div>';
       else h += '<div class="card"><div class="list">' + rows.map((g, i) =>
-        '<div class="item"><span class="grow"><b>' + esc(g.title) + "</b><small>" + esc(g.date || "") + "</small></span>" +
+        '<div class="item"><span class="grow"><b>' + esc(g.title) + "</b><small>" + esc(fmtDate(g.date || "")) + "</small></span>" +
         '<span class="chip ' + (g.score * 2 >= g.max ? "ok" : "bad") + '">' + ar(g.score) + " / " + ar(g.max) + "</span>" +
         '<button class="btn ghost mini" data-act="delgrade" data-id="' + sid + '" data-i="' + i + '">×</button></div>').join("") + "</div></div>";
     }
@@ -341,7 +347,7 @@
         '<div><b>' + ar(rows.length) + "</b><small>حركات</small></div></div>";
       if (!rows.length) h += '<div class="card empty" style="margin-top:10px">مفيش حركات.</div>';
       else h += '<div class="card" style="margin-top:10px"><div class="list">' + rows.map((f, i) =>
-        '<div class="item"><span class="grow"><b>' + money(f.amount) + "</b><small>" + esc(f.note || "") + (f.date ? " · " + esc(f.date) : "") + "</small></span>" +
+        '<div class="item"><span class="grow"><b>' + money(f.amount) + "</b><small>" + esc(f.note || "") + (f.date ? " · " + esc(fmtDate(f.date)) : "") + "</small></span>" +
         '<button class="btn mini ' + (f.paid ? "" : "gold") + '" data-act="togglefee" data-id="' + sid + '" data-i="' + i + '">' + (f.paid ? "مدفوع" : "علّم مدفوع") + "</button></div>").join("") + "</div></div>";
     }
     return h;

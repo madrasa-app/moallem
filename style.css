@@ -78,8 +78,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #BFDCCF; border-c
 
 .list { display: grid; gap: 8px; }
 .item { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 14px; background: #FFFDF8; }
-.item b { font-size: 14.5px; }
-.item small { color: var(--muted); font-size: 12px; }
+.item b { font-size: 14.5px; display: block; }
+.item small { color: var(--muted); font-size: 12px; display: block; }
 
 .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px; }
 .tab { flex: 0 0 auto; padding: 8px 13px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); font-size: 13px; font-weight: 700; color: var(--muted); cursor: pointer; }
