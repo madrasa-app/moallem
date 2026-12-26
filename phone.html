@@ -3,10 +3,10 @@
 figure{margin:0;text-align:center;color:#bbb;font-size:12px}
 iframe{width:390px;height:700px;border:10px solid #111;border-radius:26px;background:#fff}</style></head>
 <body>
-<figure><iframe src="./index.html#/"></iframe><figcaption>صفحة المعلّم</figcaption></figure>
+<figure><iframe src="./index.html?v=3#/"></iframe><figcaption>صفحة المعلّم</figcaption></figure>
 <figure><iframe id="p"></iframe><figcaption>كود ولي الأمر</figcaption></figure>
 <script>
   const code = decodeURIComponent((location.search.split('c=')[1] || "").split('&')[0]);
-  if (code) document.getElementById('p').src = "./index.html#/p/" + code;
+  if (code) document.getElementById('p').src = "./index.html?v=3#/p/" + code;
 </script>
 </body></html>
