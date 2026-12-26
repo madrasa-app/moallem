@@ -101,3 +101,53 @@ input:focus, select:focus, textarea:focus { outline: 2px solid #BFDCCF; border-c
 .sep { height: 1px; background: var(--line); margin: 12px 0; }
 .foot { text-align: center; color: var(--muted); font-size: 11.5px; margin-top: 22px; line-height: 1.9; }
 .tag-demo { display: inline-block; background: #FFF6DF; color: #8A6A1E; border-radius: 8px; padding: 2px 8px; font-size: 11px; font-weight: 700; }
+
+/* ---------- صفحة المعلّم: أقسام ---------- */
+.hero .kicker { margin: 0 0 2px; font-size: 12.5px; opacity: .85; }
+.hero .tag { font-family: 'Baloo', sans-serif; font-size: 23px; line-height: 1.35; font-weight: 700; margin: 2px 0 6px; }
+.hero.small { padding: 16px; }
+.hero.small .tag { font-size: 19px; }
+.hero .btn.light { background: #F3FBF7; color: var(--brand); margin-top: 12px; }
+.badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.badges span { background: rgba(255,255,255,.16); border-radius: 99px; padding: 4px 10px; font-size: 11.5px; }
+.grid2 { display: grid; gap: 10px; }
+.pathcard { display: block; text-align: right; border: 1px solid var(--line); background: var(--card); }
+.pathcard .pico { font-size: 24px; display: block; margin-bottom: 6px; }
+.pathcard b { font-size: 16px; display: block; }
+.pathcard small { color: var(--muted); font-size: 12.5px; display: block; line-height: 1.8; margin: 2px 0 8px; }
+.pathcard .go { font-size: 12.5px; font-weight: 700; color: var(--brand); }
+.whybox { padding: 6px 14px; }
+.why { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.why:last-child { border-bottom: 0; }
+.why b { display: block; font-size: 14.5px; }
+.why small { color: var(--muted); font-size: 12.5px; line-height: 1.8; }
+.wnum {
+  width: 26px; height: 26px; flex: 0 0 auto; border-radius: 50%; background: #EAF4EF; color: var(--brand);
+  display: grid; place-items: center; font-size: 12.5px; font-weight: 700;
+}
+.steps3 { padding: 6px 14px; }
+.stp { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.stp:last-child { border-bottom: 0; }
+.stp b { display: block; font-size: 14.5px; }
+.stp small { color: var(--muted); font-size: 12.5px; }
+.linkrow { display: flex; align-items: center; gap: 10px; }
+.linkrow .lico { font-size: 20px; }
+.linkrow b { display: block; font-size: 14.5px; }
+.linkrow small { color: var(--muted); font-size: 11.5px; word-break: break-all; display: block; }
+.parentband { display: flex; align-items: center; gap: 12px; background: #FFFDF6; border-style: dashed; margin-top: 16px; }
+.parentband .pico { font-size: 24px; }
+.parentband b { display: block; font-size: 15px; }
+.parentband small { color: var(--muted); font-size: 12.5px; display: block; }
+.codecard { text-align: center; padding: 20px 16px; }
+.keyico { font-size: 34px; }
+.codecard form { text-align: right; }
+.printcard { padding: 18px; text-align: center; border: 2px dashed #CFC5AC; }
+.pc-brand { font-size: 12px; color: var(--muted); }
+.pc-name { font-family: 'Baloo', sans-serif; font-size: 22px; margin: 6px 0 2px; }
+.pc-group { font-size: 13px; color: var(--muted); }
+.pc-code { font-size: 11.5px; margin-top: 12px; color: var(--muted); font-weight: 700; }
+@media print {
+  body { background: #fff; }
+  .topbar, .btn, .foot { display: none !important; }
+  .printcard { border: 1px solid #000; }
+}

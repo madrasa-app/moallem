@@ -30,8 +30,18 @@
     teacher: {
       name: "أ. محمد سعيد", subject: "رياضيات", stage: "إعدادي",
       place: "شبرا الخيمة", phone: "",
-      bio: "مجموعات صغيرة، متابعة أسبوعية، وتقرير للأهل كل شهر."
+      bio: "مجموعات صغيرة، متابعة أسبوعية، وتقرير للأهل كل شهر.",
+      tagline: "افهم صح، وخد الدرجة النهائية",
+      badges: ["+١٠ سنين خبرة", "امتحان كل أسبوع", "متابعة لولي الأمر", "ملازم وملخصات"],
+      why: [
+        { t: "شرح بسيط", d: "كل درس خطوة بخطوة بأمثلة من الحياة، فبيتفهم مش بيتحفظ." },
+        { t: "امتحان كل أسبوع", d: "امتحان قصير على كل جزء، والنتيجة بتوصل لولي الأمر." },
+        { t: "ولي الأمر معانا", d: "الحضور والدرجات والمصاريف قدامه في أي وقت بكوده." },
+        { t: "ملازم وملخصات", d: "ملخص كل درس في صفحة، وملازم جاهزة للطباعة." }
+      ],
+      links: []
     },
+    expenses: [],
     groups: [
       { id: "g1", name: "أولى إعدادي", days: "السبت والثلاث", time: "٥:٠٠ م", place: "سنتر النور", fee: 150 },
       { id: "g2", name: "تانية إعدادي", days: "الأحد والخميس", time: "٧:٠٠ م", place: "سنتر النور", fee: 150 }
@@ -156,8 +166,8 @@
   let LINKED = INLINE ? parseTeacher(INLINE) : null;
   let BOOTED = false;
 
-  function requestCode(name, phone, gname) {
-    return enc({ t: "r", n: name, p: phone, g: String(gname || ""), tn: D.teacher.name });
+  function requestCode(name, phone, gname, pphone, note) {
+    return enc({ t: "r", n: name, p: phone, g: String(gname || ""), tn: D.teacher.name, pp: pphone || "", nt: note || "" });
   }
 
   /* ---------------- أدوات واجهة ---------------- */
@@ -176,48 +186,158 @@
   /* ---------------- صفحة المعلّم ---------------- */
   function viewTeacher(t, code) {
     const demo = !code && D.demo;
-    let html = header('<a class="pill" href="#/dash">لوحة المعلّم</a>');
-    html += '<section class="hero"><div class="who">' + esc(t.name) + "</div>" +
-      '<div class="sub">' + esc(t.subject || "") + (t.stage ? " · " + esc(t.stage) : "") + (t.place ? " · " + esc(t.place) : "") + "</div>" +
-      (t.bio ? '<div class="sub" style="margin-top:8px">' + esc(t.bio) + "</div>" : "") +
-      '<div class="meta"><span>' + ar((t.groups || []).length) + ' مجموعة</span>' +
-        (code ? "" : '<span>' + ar(D.students.length) + ' طالب</span>') + '</div>' +
+    const gs = t.groups || [];
+    const why = (t.why && t.why.length) ? t.why : [];
+    let html = header('<a class="pill" href="#/portal">دخول الطالب</a>');
+    /* الهيرو */
+    html += '<section class="hero">' +
+      '<p class="kicker">' + esc(t.name) + (t.stage ? " · " + esc(t.stage) : "") + '</p>' +
+      '<div class="tag">' + esc(t.tagline || "افهم صح، وخد الدرجة النهائية") + '</div>' +
+      (t.bio ? '<div class="sub">' + esc(t.bio) + '</div>' : "") +
+      '<div class="meta"><span>' + esc(t.subject || "معلّم") + '</span>' + (t.place ? '<span>' + esc(t.place) + '</span>' : "") +
+      '<span>' + ar(gs.length) + ' مجموعة</span>' + (code ? "" : '<span>' + ar(D.students.length) + ' طالب</span>') + '</div>' +
+      '<button class="btn light" data-act="gojoin">ابدأ رحلتك دلوقتي ←</button>' +
+      ((t.badges || []).length ? '<div class="badges">' + t.badges.map(b => '<span>' + esc(b) + '</span>').join("") + '</div>' : "") +
       "</section>";
-    if (demo) html += '<div class="note" style="margin-bottom:12px"><span class="tag-demo">بيانات تجريبية</span> غيّر الاسم والمجموعات من <a href="#/dash">لوحة المعلّم</a>، وبعدها ابعت رابط صفحتك.</div>';
+    if (demo) html += '<div class="note" style="margin-bottom:12px"><span class="tag-demo">بيانات تجريبية</span> غيّر الاسم والمجموعات من <a href="#/dash">لوحة المعلّم</a>.</div>';
 
-    html += '<h2 class="sect">المجموعات والمواعيد</h2>';
-    if (!(t.groups || []).length) {
-      html += '<div class="card empty"><div class="big">📚</div>لسه مفيش مجموعات.</div>';
-    } else {
-      (t.groups || []).forEach((g, i) => {
-        html += '<div class="card group"><span class="dot"></span><span class="grow"><b>' + esc(g.name) + "</b>" +
-          "<small>" + esc(g.days || "") + (g.time ? " · <bdi>" + esc(g.time) + "</bdi>" : "") + (g.place ? " · " + esc(g.place) : "") + "</small></span>" +
-          (g.fee ? '<span class="chip">' + money(g.fee) + " / شهر</span>" : "") + "</div>";
-      });
+    /* ١ اختار طريقك */
+    html += '<h2 class="sect">١ · اختار طريقك</h2><div class="grid2">' +
+      '<button class="card pathcard" data-act="gojoin"><span class="pico">🏫</span><b>وش لوش</b>' +
+      '<small>انضم لمجموعة — سيب بياناتك والمعلّم يكلّمك ويأكد الميعاد.</small><span class="go">احجز مكانك ←</span></button>' +
+      '<a class="card pathcard" href="#/portal"><span class="pico">👨‍👩‍👦</span><b>لولي الأمر</b>' +
+      '<small>حضور ودرجات ومصاريف — كله بكود ولي الأمر.</small><span class="go">دخول ولي الأمر ←</span></a>' +
+      "</div>";
+
+    /* ٢ ليه تذاكر معايا */
+    if (why.length) {
+      html += '<h2 class="sect">٢ · ليه تذاكر معايا؟</h2><div class="card whybox">' +
+        why.map((w, i) => '<div class="why"><span class="wnum">' + ar(i + 1) + '</span><span class="grow"><b>' + esc(w.t) + "</b><small>" + esc(w.d) + "</small></span></div>").join("") +
+        "</div>";
     }
 
-    html += '<h2 class="sect">اطلب الانضمام</h2>';
-    html += '<form class="card" data-form="join"><h3>اسمك ورقمك وبس</h3>' +
-      '<small>هنبعت طلبك للمعلّم بكود، وهو يضيفك. مفيش حساب ولا تسجيل.</small>' +
-      '<label>الاسم</label><input name="name" required placeholder="اسم الطالب">' +
-      '<label>رقم الموبايل</label><input name="phone" inputmode="tel" required placeholder="01xxxxxxxxx">' +
-      '<label>المجموعة</label><select name="group">' +
-      (t.groups || []).map(g => '<option value="' + esc(g.name) + '">' + esc(g.name) + "</option>").join("") +
+    /* ٣ الصفوف والمجموعات */
+    html += '<h2 class="sect">٣ · الصفوف والمجموعات</h2>';
+    if (!gs.length) html += '<div class="card empty"><div class="big">📚</div>لسه مفيش مجموعات.</div>';
+    else html += gs.map(g =>
+      '<div class="card group"><span class="dot"></span><span class="grow"><b>' + esc(g.name) + "</b>" +
+      "<small>" + esc(g.days || "") + (g.time ? " · <bdi>" + esc(g.time) + "</bdi>" : "") + (g.place ? " · " + esc(g.place) : "") + "</small></span>" +
+      (g.fee ? '<span class="chip">' + money(g.fee) + (g.feeType === "package" ? " / باقة" : " / شهر") + "</span>" : "") +
+      "</div>").join("");
+
+    /* ٤ الطريق */
+    html += '<h2 class="sect">٤ · الطريق في ٣ خطوات</h2><div class="card steps3">' +
+      '<div class="stp"><span class="wnum">١</span><span class="grow"><b>قولّنا صفّك والميعاد</b><small>اختار المجموعة اللي تناسبك.</small></span></div>' +
+      '<div class="stp"><span class="wnum">٢</span><span class="grow"><b>ابعت طلبك</b><small>اسمك ورقمك، والمعلّم يوافق ويأكد.</small></span></div>' +
+      '<div class="stp"><span class="wnum">٣</span><span class="grow"><b>ادخل بكودك</b><small>يوصلك كود تدخل بيه من «دخول الطالب».</small></span></div>' +
+      "</div>";
+
+    /* ٥ ملازم وروابط */
+    if ((t.links || []).length) {
+      html += '<h2 class="sect">٥ · ملازم وفيديوهات</h2>' + t.links.map(l =>
+        '<a class="card linkrow" href="' + esc(l.u) + '" target="_blank" rel="noopener"><span class="lico">📎</span>' +
+        '<span class="grow"><b>' + esc(l.t) + "</b><small>" + esc(l.u) + '</small></span><span class="chev">‹</span></a>').join("");
+    }
+
+    /* ٦ ولي الأمر */
+    html += '<a class="card parentband" href="#/portal"><span class="pico">👨‍👩‍👦</span>' +
+      '<span class="grow"><b>ولي أمر؟ تابع ابنك لحظة بلحظة</b><small>الحضور والدرجات والمصاريف — كله بكود ولي الأمر.</small></span>' +
+      '<span class="chev">‹</span></a>';
+
+    /* ٧ طلب الانضمام */
+    html += '<div id="joinbox"></div><h2 class="sect">احجز مكانك في المجموعة</h2>';
+    html += '<form class="card" data-form="join"><h3>سيب بياناتك</h3>' +
+      '<small>المعلّم يكلّمك ويأكد المجموعة والميعاد. مفيش حساب ولا تسجيل.</small>' +
+      '<label>الصف / المجموعة</label><select name="group">' +
+      (gs.length ? gs.map(g => '<option value="' + esc(g.name) + '">' + esc(g.name) + "</option>").join("") : '<option value="">—</option>') +
       "</select>" +
-      '<div style="margin-top:12px"><button class="btn" type="submit">ابعت الطلب</button></div></form>';
+      '<label>اسم الطالب</label><input name="name" required placeholder="اسم الطالب">' +
+      '<label>موبايل الطالب</label><input name="phone" inputmode="tel" required placeholder="01xxxxxxxxx">' +
+      '<label>موبايل ولي الأمر (اختياري)</label><input name="pphone" inputmode="tel" placeholder="01xxxxxxxxx">' +
+      '<label>ملاحظة (اختياري)</label><input name="note" placeholder="الميعاد اللي يناسبك">' +
+      '<div style="margin-top:12px"><button class="btn" type="submit">ابعت طلب الانضمام</button></div></form>';
     html += '<div id="joinout"></div>';
 
-    html += '<div class="foot">' +
+    html += '<div class="foot"><a href="#/portal">دخول الطالب</a> · <a href="#/dash">لوحة المعلّم</a><br>' +
       (code ? "صفحة معلّم — الرابط ده فيه بيانات المجموعات والمواعيد." : "كل حاجة بتتخزن على جهازك انت، ومفيش سيرفر بياخد بياناتك.") +
       "</div>";
     return html;
   }
 
+  /* ---------------- بوابة الطالب وولي الأمر ---------------- */
+  let PARENT = null;
+  function viewPortal(step) {
+    if (step === "view" && PARENT) return viewParentData(PARENT);
+    let html = header('<a class="pill" href="#/">الرئيسية</a>', "#/");
+    if (!step) {
+      html += '<section class="hero small"><div class="tag">أهلاً بيك في منصة ' + esc(D.teacher.name) + '</div>' +
+        '<div class="sub">ادخل بالكود اللي أخدته من المعلّم</div></section>' +
+        '<a class="card pathcard" href="#/portal/code"><span class="pico">🎒</span><b>أنا طالب</b>' +
+        '<small>حضورك ودرجاتك ونتايجك ومصاريفك.</small><span class="go">ادخل ←</span></a>' +
+        '<a class="card pathcard" href="#/portal/code"><span class="pico">👨‍👩‍👦</span><b>أنا ولي أمر</b>' +
+        '<small>حضور ابنك ودرجاته ومدفوعاته.</small><span class="go">ادخل ←</span></a>';
+      return html;
+    }
+    html += '<div class="card codecard"><div class="keyico">🔑</div>' +
+      '<h2 class="sect" style="margin:0 0 4px">اكتب كود الدخول</h2>' +
+      '<small>الكود اللي أخدته من المعلّم</small>' +
+      '<form data-form="code"><label>الكود</label>' +
+      '<textarea name="code" style="min-height:70px" placeholder="الصق الكود هنا"></textarea>' +
+      '<div style="margin-top:10px"><button class="btn" type="submit">دخول ←</button></div></form>' +
+      '<div id="codeout"></div>' +
+      '<div class="note" style="margin-top:12px">الكود أطول من اللي في المنصات التانية لأنه شايل بيانات الطالب معاه — عشان يفتح من غير تسجيل ومن غير سيرفر. ومسح الكود بالكاميرا (QR) مش موجود في النسخة دي.</div>' +
+      "</div>";
+    return html;
+  }
+
+  /* ---------------- بطاقة الطالب للطباعة ---------------- */
+  function viewCard(sid) {
+    const s = findStudent(sid);
+    if (!s) return viewMissing();
+    const code = parentCode(sid);
+    let html = header('<a class="pill" href="#/dash/students">رجوع</a>', "#/dash/students");
+    html += '<div class="card printcard"><div class="pc-brand">' + esc(D.teacher.name) + " · " + esc(D.teacher.subject || "") + "</div>" +
+      '<div class="pc-name">' + esc(s.name) + "</div>" +
+      '<div class="pc-group">' + esc(groupName(s.groupId)) + (s.phone ? " · " + esc(s.phone) : "") + "</div>" +
+      '<div class="pc-code">كود ولي الأمر</div><div class="codebox" style="margin-top:6px">' + esc(code) + "</div></div>" +
+      '<button class="btn" data-act="print">اطبع البطاقة</button>' +
+      '<div class="foot">اقصّها وقدّمها للطالب — فيها كوده اللي ولي الأمر بيدخل بيه.</div>';
+    return html;
+  }
+
+  /* ---------------- مالية المعلّم ---------------- */
+  function dashMoney() {
+    const rows = Object.keys(D.fees).reduce((a, sid) => a.concat(D.fees[sid].map(f => ({ sid: sid, f: f }))), []);
+    const paid = rows.filter(x => x.f.paid).reduce((n, x) => n + Number(x.f.amount || 0), 0);
+    const due = rows.filter(x => !x.f.paid).reduce((n, x) => n + Number(x.f.amount || 0), 0);
+    const spent = (D.expenses || []).reduce((n, e) => n + Number(e.amount || 0), 0);
+    let h = '<div class="stat"><div><b>' + money(paid) + "</b><small>محصّل</small></div>" +
+      '<div><b>' + money(due) + "</b><small>متأخر</small></div>" +
+      '<div><b>' + money(paid - spent) + "</b><small>الصافي</small></div></div>";
+    h += '<form class="card" data-form="expense" style="margin-top:12px"><h3>مصروف</h3>' +
+      '<div class="row"><div><label>المبلغ</label><input name="amount" inputmode="numeric" required></div>' +
+      '<div><label>البيان</label><input name="note" placeholder="إيجار القاعة"></div></div>' +
+      '<div style="margin-top:10px"><button class="btn" type="submit">سجّل المصروف</button></div></form>';
+    h += '<h2 class="sect">المصروفات (' + ar((D.expenses || []).length) + ")</h2>";
+    if (!(D.expenses || []).length) h += '<div class="card empty">مفيش مصروفات مسجّلة.</div>';
+    else h += '<div class="card"><div class="list">' + D.expenses.map((e, i) =>
+      '<div class="item"><span class="grow"><b>' + money(e.amount) + "</b><small>" + esc(e.note || "") + " · " + esc(fmtDate(e.date)) + "</small></span>" +
+      '<button class="btn ghost mini" data-act="delexp" data-i="' + i + '">×</button></div>').join("") + "</div></div>";
+    h += '<h2 class="sect">تقارير المجموعات</h2>';
+    D.groups.forEach(g => {
+      const list = D.students.filter(s => s.groupId === g.id);
+      const payers = list.filter(s => (D.fees[s.id] || []).some(f => f.paid)).length;
+      h += '<div class="card group"><span class="dot"></span><span class="grow"><b>' + esc(g.name) + "</b>" +
+        "<small>" + ar(list.length) + " طالب · " + ar(payers) + " دفعوا · " + ar(D.students.filter(s => s.groupId === g.id && (D.grades[s.id] || []).length).length) + " عندهم درجات</small></span></div>";
+    });
+    return h;
+  }
+
   /* ---------------- ولي الأمر ---------------- */
-  function viewParent(code) {
-    const p = dec(code);
+  function viewParent(code) { return viewParentData(dec(code)); }
+  function viewParentData(p) {
     if (!p || p.t !== "p") {
-      return header('<a class="pill" href="#/">الرئيسية</a>') +
+      return header('<a class="pill" href="#/portal">دخول بكود</a>') +
         '<div class="card err">الكود مش مقروء. اتأكد إنك نسخته كامل من المعلّم.</div>';
     }
     let html = header('<a class="pill" href="#/">الرئيسية</a>');
@@ -263,10 +383,10 @@
   let TAB = "info";
   function viewDash(tab) {
     TAB = tab || "info";
-    const tabs = [["info", "بياناتي"], ["groups", "المجموعات"], ["students", "الطلاب"], ["att", "الحضور"], ["grades", "الدرجات"], ["fees", "المصاريف"]];
+    const tabs = [["info", "بياناتي"], ["groups", "المجموعات"], ["students", "الطلاب"], ["att", "الحضور"], ["grades", "الدرجات"], ["fees", "المصاريف"], ["money", "ماليتي"]];
     let html = header('<a class="pill" href="#/">صفحتي</a>', "#/");
     html += '<div class="tabs">' + tabs.map(x => '<a class="tab' + (TAB === x[0] ? " on" : "") + '" href="#/dash/' + x[0] + '">' + x[1] + "</a>").join("") + "</div>";
-    html += { info: dashInfo, groups: dashGroups, students: dashStudents, att: dashAtt, grades: dashGrades, fees: dashFees }[TAB]();
+    html += { info: dashInfo, groups: dashGroups, students: dashStudents, att: dashAtt, grades: dashGrades, fees: dashFees, money: dashMoney }[TAB]();
     return html;
   }
 
@@ -438,6 +558,8 @@
     if (r === "t") { const c = dec(parts[1]); if (!c || c.t !== "t") { app.innerHTML = header() + '<div class="card err">الرابط مش مقروء.</div>'; return; }
       app.innerHTML = viewTeacher({ name: c.n, subject: c.sj, stage: c.st, place: c.pl, bio: c.bio, phone: c.ph, groups: c.gs || [] }, parts[1]); return; }
     if (r === "p") { app.innerHTML = viewParent(parts[1]); return; }
+    if (r === "portal") { app.innerHTML = viewPortal(parts[1]); return; }
+    if (r === "card") { app.innerHTML = viewCard(parts[1]); return; }
     if (r === "dash") { app.innerHTML = viewDash(parts[1]); after(); return; }
     app.innerHTML = header() + '<div class="card err">الصفحة مش موجودة. <a href="#/">الرئيسية</a></div>';
   }
@@ -463,6 +585,9 @@
     if (a === "delstudent") { D.students = D.students.filter(s => s.id !== id); delete D.attendance[id]; delete D.grades[id]; delete D.fees[id]; save(); route(); return; }
     if (a === "delgrade") { (D.grades[id] || []).splice(+el.dataset.i, 1); save(); route(); return; }
     if (a === "togglefee") { const f = (D.fees[id] || [])[+el.dataset.i]; if (f) { f.paid = !f.paid; save(); route(); } return; }
+    if (a === "gojoin") { const j = document.getElementById("joinbox"); if (j) j.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    if (a === "print") { window.print(); return; }
+    if (a === "delexp") { (D.expenses || []).splice(+el.dataset.i, 1); save(); route(); return; }
     if (a === "shortreq") {
       const msg = "عايز رابط قصير لصفحة المعلّم: " + D.teacher.name + "\n" + "?k=" + encTeacher();
       const wa = D.teacher.phone
@@ -514,8 +639,17 @@
       D.groups.push({ id: "g" + uid(), name: v("name").trim(), days: v("days").trim(), time: v("time").trim(), place: v("place").trim(), fee: Number(v("fee")) || 0 });
       save(); route(); return;
     }
+    if (kind === "code") {
+      const p = dec(v("code").trim());
+      if (!p || p.t !== "p") { box("codeout").innerHTML = '<div class="err">الكود مش مقروء. اتأكد إنك نسخته كامل.</div>'; return; }
+      PARENT = p; location.hash = "#/portal/view"; return;
+    }
+    if (kind === "expense") {
+      (D.expenses = D.expenses || []).push({ amount: Number(v("amount")) || 0, note: v("note").trim(), date: today() });
+      save(); route(); return;
+    }
     if (kind === "join") {
-      const code = requestCode(v("name").trim(), v("phone").trim(), v("group"));
+      const code = requestCode(v("name").trim(), v("phone").trim(), v("group"), v("pphone"), v("note"));
       const wa = D.teacher.phone ? "https://wa.me/" + D.teacher.phone.replace(/[^0-9]/g, "") + "?text=" + encodeURIComponent("طلب انضمام: " + v("name") + "\n" + code) : "";
       COPY["j" + code.slice(0, 6)] = code;
       box("joinout").innerHTML = '<div class="card"><div class="okbox"><b>طلبك اتجهّز ✓</b><br>ابعت الكود ده للمعلّم على واتساب، وهو هيضيفك.</div>' +
@@ -530,7 +664,7 @@
       const c = dec(v("code").trim());
       if (!c || c.t !== "r") { box("reqout").innerHTML = '<div class="err">الكود مش مقروء. اتأكد إنه اتنسخ كامل.</div>'; return; }
       const g = D.groups.find(x => x.name === c.g);
-      D.students.push({ id: "s" + uid(), name: c.n || "طالب", phone: c.p || "", groupId: g ? g.id : (D.groups[0] || {}).id || "", joined: today() });
+      D.students.push({ id: "s" + uid(), name: c.n || "طالب", phone: c.p || "", pphone: c.pp || "", note: c.nt || "", groupId: g ? g.id : (D.groups[0] || {}).id || "", joined: today() });
       D.demo = false; save();
       box("reqout").innerHTML = '<div class="okbox">اتضاف: <b>' + esc(c.n) + "</b> · " + esc(c.g || "بدون مجموعة") + "</div>";
       setTimeout(route, 900); return;
