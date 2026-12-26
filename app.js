@@ -15,7 +15,8 @@
   const b64d = s => { try { return decodeURIComponent(escape(atob(String(s).replace(/-/g, "+").replace(/_/g, "/")))); } catch (e) { return ""; } };
   const enc = o => b64e(JSON.stringify(o));
   const dec = s => { try { return JSON.parse(b64d(s) || "null"); } catch (e) { return null; } };
-  const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  const two = n => (n < 10 ? "0" : "") + n;
+  const today = () => { const d = new Date(); return d.getFullYear() + "-" + two(d.getMonth() + 1) + "-" + two(d.getDate()); };
   const uid = () => Math.random().toString(36).slice(2, 8);
   const money = n => ar(Number(n || 0)) + " ج";
   const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
@@ -98,7 +99,15 @@
       gr: gr, f: { paid: paid, due: due, r: fr }
     });
   }
-  const slug = s => String(s || "").trim().replace(/\s+/g, "-").replace(/[^\p{L}\p{N}-]/gu, "").slice(0, 40) || "teacher";
+  const slug = s => {
+    const src = String(s || "").trim().replace(/\s+/g, "-");
+    let out = "";
+    for (let i = 0; i < src.length; i++) {
+      const ch = src.charAt(i);
+      if (/[0-9A-Za-z\u0600-\u06FF-]/.test(ch)) out += ch;
+    }
+    return out.slice(0, 40) || "teacher";
+  };
 
   /* رابط المعلّم: ?t=<اسمه>-<كود قصير> — البيانات نفسها جوه الكود */
   function encTeacher() {
@@ -555,12 +564,18 @@
   }
 
   /* ---------------- الراوتر ---------------- */
+  function safe(fn, fallbackHtml) {
+    try { fn(); } catch (e) {
+      if (fallbackHtml) app.innerHTML = fallbackHtml;
+    }
+  }
+
   function route() {
     const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
     window.scrollTo(0, 0);
     const r = parts[0] || "";
     if (r === "") {
-      app.innerHTML = LINKED ? viewTeacher(LINKED, "link") : viewTeacher({ ...D.teacher, groups: D.groups }, "");
+      app.innerHTML = LINKED ? viewTeacher(LINKED, "link") : viewTeacher(Object.assign({}, D.teacher, { groups: D.groups }), "");
       return;
     }
     if (r === "t") { const c = dec(parts[1]); if (!c || c.t !== "t") { app.innerHTML = header() + '<div class="card err">الرابط مش مقروء.</div>'; return; }
@@ -713,12 +728,14 @@
 
   function after() { fillLink(); }
 
-  window.addEventListener("hashchange", route);
+  window.addEventListener("hashchange", function () { try { route(); } catch (e) {} });
   (async () => {
     const k = QP.get("k");
     if (k && !LINKED) LINKED = parseTeacher(await decodeK(k));
     BOOTED = true;
-    route();
+    try { route(); } catch (e) {
+      app.innerHTML = '<div class="card err"><b>حصلت مشكلة في التشغيل.</b><br>الصفحة شغالة بس المتصفح ده مش قادر يشغّل جزء منها. جرّب تفتحها من كروم.</div>';
+    }
   })();
   if ("serviceWorker" in navigator && location.protocol === "https:") {
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
