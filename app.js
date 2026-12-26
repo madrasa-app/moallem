@@ -141,8 +141,19 @@
     try { return k.charAt(0) === "z" ? await inflateCode(k) : b64d(k.slice(1)); }
     catch (e) { return ""; }
   }
+  function parseTeacher(raw) {
+    if (!raw) return null;
+    const f = String(raw).split("|");
+    const groups = (f[6] || "").split(";").filter(Boolean).map(x => {
+      const [n, d, ti, pl, fee] = x.split("~");
+      return { name: n || "", days: d || "", time: ti || "", place: pl || "", fee: Number(fee) || 0 };
+    });
+    return { name: f[0] || "معلّم", subject: f[1] || "", stage: f[2] || "", place: f[3] || "", bio: f[4] || "", phone: f[5] || "", groups: groups };
+  }
+  /* صفحة معلّم مخصوصة: البيانات مكتوبة جوه الصفحة نفسها */
+  const INLINE = typeof window.__T === "string" ? window.__T : "";
   const QP = new URLSearchParams(location.search);
-  let LINKED = null;
+  let LINKED = INLINE ? parseTeacher(INLINE) : null;
   let BOOTED = false;
 
   function requestCode(name, phone, gname) {
@@ -275,7 +286,11 @@
       '<small>الرابط ده هو صفحتك — فيه اسمك ومجموعاتك ومواعيدك، وبيتفتح من غير حساب. ابعته للطلاب.</small>' +
       '<div class="codebox" style="margin-top:8px" id="tlinkbox">بيتحسب…</div>' +
       '<div class="row" style="margin-top:10px" id="tlinkbtns"></div>' +
-      '<small id="tlinklen" style="display:block;margin-top:8px"></small></div>';
+      '<small id="tlinklen" style="display:block;margin-top:8px"></small></div>' +
+      '<div class="card"><h3>رابط قصير باسمك</h3>' +
+      '<small>زي <span class="mono">/moallem/ahmed/</span> — بنعمله لك مرة واحدة. اضغط الزرار وابعت الرسالة الجاهزة على واتساب، وهنرد عليك بالرابط القصير.</small>' +
+      '<div class="row" style="margin-top:10px"><button class="btn" data-act="shortreq">اطلب رابط قصير</button></div>' +
+      '<small style="display:block;margin-top:8px">الرابط اللي فوق شغال على طول من غير ما تستنى.</small></div>';
     h += '<div class="card"><h3>نسخة احتياطية</h3><small>بياناتك على الجهاز ده بس. نزّل نسخة تحتفظ بيها.</small>' +
       '<div class="row" style="margin-top:10px"><button class="btn ghost mini" data-act="backup">نزّل نسخة</button>' +
       '<button class="btn ghost mini" data-act="restore">رجّع نسخة</button></div>' +
@@ -448,6 +463,14 @@
     if (a === "delstudent") { D.students = D.students.filter(s => s.id !== id); delete D.attendance[id]; delete D.grades[id]; delete D.fees[id]; save(); route(); return; }
     if (a === "delgrade") { (D.grades[id] || []).splice(+el.dataset.i, 1); save(); route(); return; }
     if (a === "togglefee") { const f = (D.fees[id] || [])[+el.dataset.i]; if (f) { f.paid = !f.paid; save(); route(); } return; }
+    if (a === "shortreq") {
+      const msg = "عايز رابط قصير لصفحة المعلّم: " + D.teacher.name + "\n" + "?k=" + encTeacher();
+      const wa = D.teacher.phone
+        ? "https://wa.me/?text=" + encodeURIComponent(msg)
+        : "https://wa.me/?text=" + encodeURIComponent(msg);
+      window.open(wa, "_blank");
+      return;
+    }
     if (a === "backup") {
       const blob = new Blob([JSON.stringify(D, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob); const a2 = document.createElement("a");
@@ -551,17 +574,7 @@
   window.addEventListener("hashchange", route);
   (async () => {
     const k = QP.get("k");
-    if (k) {
-      const raw = await decodeK(k);
-      const f = raw ? raw.split("|") : null;
-      if (f) {
-        const groups = (f[6] || "").split(";").filter(Boolean).map(x => {
-          const [n, d, ti, pl, fee] = x.split("~");
-          return { name: n || "", days: d || "", time: ti || "", place: pl || "", fee: Number(fee) || 0 };
-        });
-        LINKED = { name: f[0] || "معلّم", subject: f[1] || "", stage: f[2] || "", place: f[3] || "", bio: f[4] || "", phone: f[5] || "", groups: groups };
-      }
-    }
+    if (k && !LINKED) LINKED = parseTeacher(await decodeK(k));
     BOOTED = true;
     route();
   })();
