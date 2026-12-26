@@ -261,7 +261,8 @@
 
   function dashInfo() {
     const t = D.teacher;
-    let h = '<form class="card" data-form="teacher"><h3>بياناتك</h3><small>اللي هيظهر في صفحتك العامة.</small>' +
+    let h = D.demo ? '<div class="note" style="margin-bottom:12px"><b>دي بيانات تجريبية.</b> اكتب اسمك ومجموعاتك تحت، وبعد كده خد «رابط صفحتك» وابعته للطلاب.</div>' : "";
+    h += '<form class="card" data-form="teacher"><h3>بياناتك</h3><small>اللي هيظهر في صفحتك العامة.</small>' +
       '<label>الاسم</label><input name="name" value="' + esc(t.name) + '" required>' +
       '<label>المادة</label><input name="subject" value="' + esc(t.subject || "") + '">' +
       '<div class="row"><div><label>المرحلة</label><input name="stage" value="' + esc(t.stage || "") + '"></div>' +
