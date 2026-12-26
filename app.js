@@ -88,6 +88,31 @@
       gr: gr, f: { paid: paid, due: due, r: fr }
     });
   }
+  const slug = s => String(s || "").trim().replace(/\s+/g, "-").replace(/[^\p{L}\p{N}-]/gu, "").slice(0, 40) || "teacher";
+
+  /* رابط المعلّم: ?t=<اسمه>-<كود قصير> — البيانات نفسها جوه الكود */
+  function encTeacher() {
+    const t = D.teacher;
+    const clean = x => String(x == null ? "" : x).replace(/[|]/g, "/").replace(/\n/g, " ").trim();
+    const head = [t.name, t.subject, t.stage, t.place, t.bio, t.phone].map(clean).join("|");
+    const groups = D.groups.map(g => [g.name, g.days, g.time, g.place, g.fee].map(x => clean(x).replace(/[~;]/g, "/")).join("~")).join(";");
+    return b64e(head + "|" + groups);
+  }
+  function decTeacher(code) {
+    const raw = b64d(code); if (!raw) return null;
+    const f = raw.split("|");
+    const groups = (f[6] || "").split(";").filter(Boolean).map(x => {
+      const [n, d, ti, pl, fee] = x.split("~");
+      return { name: n || "", days: d || "", time: ti || "", place: pl || "", fee: Number(fee) || 0 };
+    });
+    return { name: f[0] || "معلّم", subject: f[1] || "", stage: f[2] || "", place: f[3] || "", bio: f[4] || "", phone: f[5] || "", groups: groups };
+  }
+  function teacherLink() {
+    return location.origin + location.pathname + "?t=" + encodeURIComponent(slug(D.teacher.name)) + "&k=" + encTeacher();
+  }
+  const QP = new URLSearchParams(location.search);
+  const LINKED = QP.get("k") ? decTeacher(QP.get("k")) : null;
+
   function requestCode(name, phone, gname) {
     return enc({ t: "r", n: name, p: phone, g: String(gname || ""), tn: D.teacher.name });
   }
@@ -213,11 +238,15 @@
       '<label>رقم واتساب (اختياري — بيتحط في رابط الطلب)</label><input name="phone" inputmode="tel" value="' + esc(t.phone || "") + '" placeholder="2010xxxxxxxx">' +
       '<div style="margin-top:12px"><button class="btn" type="submit">احفظ</button></div></form>';
 
-    const link = location.origin + location.pathname + "#/t/" + teacherCode();
-    h += '<div class="card"><h3>رابط صفحتك</h3><small>ابعت الرابط ده للطلاب. فيه بياناتك ومجموعاتك ومواعيدك.</small>' +
+    const link = teacherLink();
+    const long = link.length > 480;
+    h += '<div class="card"><h3>رابط صفحتك</h3>' +
+      '<small>الرابط ده هو صفحتك — فيه اسمك ومجموعاتك ومواعيدك، وبيتفتح من غير حساب. ابعته للطلاب.</small>' +
       '<div class="codebox" style="margin-top:8px">' + esc(link) + "</div>" +
       '<div class="row" style="margin-top:10px">' + copyBtn(link, "انسخ الرابط") +
-      '<a class="btn ghost mini" href="#/t/' + teacherCode() + '">افتح صفحتي</a></div></div>';
+      '<a class="btn ghost mini" href="' + esc(link) + '" target="_blank" rel="noopener">افتح صفحتي</a></div>' +
+      (long ? '<small style="display:block;margin-top:8px">الرابط طويل شوية لأن بياناتك كلها جواه — كل ما تقلّل المجموعات أو تقصّر النبذة، يقصر الرابط.</small>' : "") +
+      "</div>";
     h += '<div class="card"><h3>نسخة احتياطية</h3><small>بياناتك على الجهاز ده بس. نزّل نسخة تحتفظ بيها.</small>' +
       '<div class="row" style="margin-top:10px"><button class="btn ghost mini" data-act="backup">نزّل نسخة</button>' +
       '<button class="btn ghost mini" data-act="restore">رجّع نسخة</button></div>' +
@@ -358,7 +387,10 @@
     const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
     window.scrollTo(0, 0);
     const r = parts[0] || "";
-    if (r === "") { app.innerHTML = viewTeacher({ ...D.teacher, groups: D.groups }, ""); return; }
+    if (r === "") {
+      app.innerHTML = LINKED ? viewTeacher(LINKED, "link") : viewTeacher({ ...D.teacher, groups: D.groups }, "");
+      return;
+    }
     if (r === "t") { const c = dec(parts[1]); if (!c || c.t !== "t") { app.innerHTML = header() + '<div class="card err">الرابط مش مقروء.</div>'; return; }
       app.innerHTML = viewTeacher({ name: c.n, subject: c.sj, stage: c.st, place: c.pl, bio: c.bio, phone: c.ph, groups: c.gs || [] }, parts[1]); return; }
     if (r === "p") { app.innerHTML = viewParent(parts[1]); return; }
