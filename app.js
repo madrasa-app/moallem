@@ -187,7 +187,14 @@
   function viewTeacher(t, code) {
     const demo = !code && D.demo;
     const gs = t.groups || [];
-    const why = (t.why && t.why.length) ? t.why : [];
+    const WHY_DEF = [
+      { t: "شرح بسيط", d: "كل درس خطوة بخطوة بأمثلة من الحياة، فبيتفهم مش بيتحفظ." },
+      { t: "امتحان كل أسبوع", d: "امتحان قصير على كل جزء، والنتيجة بتوصل لولي الأمر." },
+      { t: "ولي الأمر معانا", d: "الحضور والدرجات والمصاريف قدامه في أي وقت بكوده." },
+      { t: "ملازم وملخصات", d: "ملخص كل درس في صفحة، وملازم جاهزة للطباعة." }
+    ];
+    const why = (t.why && t.why.length) ? t.why : WHY_DEF;
+    const badges = (t.badges && t.badges.length) ? t.badges : ["شرح بسيط", "امتحان كل أسبوع", "متابعة لولي الأمر", "ملازم وملخصات"];
     let html = header('<a class="pill" href="#/portal">دخول الطالب</a>');
     /* الهيرو */
     html += '<section class="hero">' +
@@ -197,7 +204,7 @@
       '<div class="meta"><span>' + esc(t.subject || "معلّم") + '</span>' + (t.place ? '<span>' + esc(t.place) + '</span>' : "") +
       '<span>' + ar(gs.length) + ' مجموعة</span>' + (code ? "" : '<span>' + ar(D.students.length) + ' طالب</span>') + '</div>' +
       '<button class="btn light" data-act="gojoin">ابدأ رحلتك دلوقتي ←</button>' +
-      ((t.badges || []).length ? '<div class="badges">' + t.badges.map(b => '<span>' + esc(b) + '</span>').join("") + '</div>' : "") +
+      '<div class="badges">' + badges.map(b => '<span>' + esc(b) + '</span>').join("") + '</div>' +
       "</section>";
     if (demo) html += '<div class="note" style="margin-bottom:12px"><span class="tag-demo">بيانات تجريبية</span> غيّر الاسم والمجموعات من <a href="#/dash">لوحة المعلّم</a>.</div>';
 
@@ -398,6 +405,7 @@
       '<label>المادة</label><input name="subject" value="' + esc(t.subject || "") + '">' +
       '<div class="row"><div><label>المرحلة</label><input name="stage" value="' + esc(t.stage || "") + '"></div>' +
       '<div><label>المكان</label><input name="place" value="' + esc(t.place || "") + '"></div></div>' +
+      '<label>الشعار (سطر تحت اسمك)</label><input name="tagline" value="' + esc(t.tagline || "") + '">' +
       '<label>نبذة</label><textarea name="bio" style="direction:rtl;text-align:right;font-size:14px;min-height:70px">' + esc(t.bio || "") + "</textarea>" +
       '<label>رقم واتساب (اختياري — بيتحط في رابط الطلب)</label><input name="phone" inputmode="tel" value="' + esc(t.phone || "") + '" placeholder="2010xxxxxxxx">' +
       '<div style="margin-top:12px"><button class="btn" type="submit">احفظ</button></div></form>';
@@ -632,7 +640,7 @@
     const box = id => document.getElementById(id);
 
     if (kind === "teacher") {
-      D.teacher = { name: v("name").trim(), subject: v("subject").trim(), stage: v("stage").trim(), place: v("place").trim(), bio: v("bio").trim(), phone: v("phone").trim() };
+      D.teacher = { name: v("name").trim(), subject: v("subject").trim(), stage: v("stage").trim(), place: v("place").trim(), bio: v("bio").trim(), phone: v("phone").trim(), tagline: v("tagline").trim(), badges: D.teacher.badges, why: D.teacher.why, links: D.teacher.links || [] };
       D.demo = false; save(); route(); return;
     }
     if (kind === "group") {
