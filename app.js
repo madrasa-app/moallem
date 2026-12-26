@@ -107,11 +107,43 @@
     });
     return { name: f[0] || "معلّم", subject: f[1] || "", stage: f[2] || "", place: f[3] || "", bio: f[4] || "", phone: f[5] || "", groups: groups };
   }
-  function teacherLink() {
-    return location.origin + location.pathname + "?t=" + encodeURIComponent(slug(D.teacher.name)) + "&k=" + encTeacher();
+  function teacherPayload() {
+    const t = D.teacher;
+    const clean = x => String(x == null ? "" : x).replace(/[|]/g, "/").replace(/\n/g, " ").trim();
+    const head = [t.name, t.subject, t.stage, t.place, t.bio, t.phone].map(clean).join("|");
+    const groups = D.groups.map(g => [g.name, g.days, g.time, g.place, g.fee].map(x => clean(x).replace(/[~;]/g, "/")).join("~")).join(";");
+    return head + "|" + groups;
+  }
+  const HAS_CS = typeof CompressionStream !== "undefined" && typeof DecompressionStream !== "undefined";
+  async function deflateCode(str) {
+    const bytes = new TextEncoder().encode(str);
+    const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+    const buf = new Uint8Array(await new Response(stream).arrayBuffer());
+    let bin = "";
+    buf.forEach(b => { bin += String.fromCharCode(b); });
+    return "z" + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  async function inflateCode(code) {
+    const bin = atob(code.slice(1).replace(/-/g, "+").replace(/_/g, "/"));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    return new TextDecoder().decode(await new Response(stream).arrayBuffer());
+  }
+  async function teacherLink() {
+    const raw = teacherPayload();
+    let k;
+    try { k = HAS_CS ? await deflateCode(raw) : "j" + b64e(raw); }
+    catch (e) { k = "j" + b64e(raw); }
+    return location.origin + location.pathname + "?t=" + encodeURIComponent(slug(D.teacher.name)) + "&k=" + k;
+  }
+  async function decodeK(k) {
+    try { return k.charAt(0) === "z" ? await inflateCode(k) : b64d(k.slice(1)); }
+    catch (e) { return ""; }
   }
   const QP = new URLSearchParams(location.search);
-  const LINKED = QP.get("k") ? decTeacher(QP.get("k")) : null;
+  let LINKED = null;
+  let BOOTED = false;
 
   function requestCode(name, phone, gname) {
     return enc({ t: "r", n: name, p: phone, g: String(gname || ""), tn: D.teacher.name });
@@ -238,15 +270,11 @@
       '<label>رقم واتساب (اختياري — بيتحط في رابط الطلب)</label><input name="phone" inputmode="tel" value="' + esc(t.phone || "") + '" placeholder="2010xxxxxxxx">' +
       '<div style="margin-top:12px"><button class="btn" type="submit">احفظ</button></div></form>';
 
-    const link = teacherLink();
-    const long = link.length > 480;
     h += '<div class="card"><h3>رابط صفحتك</h3>' +
       '<small>الرابط ده هو صفحتك — فيه اسمك ومجموعاتك ومواعيدك، وبيتفتح من غير حساب. ابعته للطلاب.</small>' +
-      '<div class="codebox" style="margin-top:8px">' + esc(link) + "</div>" +
-      '<div class="row" style="margin-top:10px">' + copyBtn(link, "انسخ الرابط") +
-      '<a class="btn ghost mini" href="' + esc(link) + '" target="_blank" rel="noopener">افتح صفحتي</a></div>' +
-      (long ? '<small style="display:block;margin-top:8px">الرابط طويل شوية لأن بياناتك كلها جواه — كل ما تقلّل المجموعات أو تقصّر النبذة، يقصر الرابط.</small>' : "") +
-      "</div>";
+      '<div class="codebox" style="margin-top:8px" id="tlinkbox">بيتحسب…</div>' +
+      '<div class="row" style="margin-top:10px" id="tlinkbtns"></div>' +
+      '<small id="tlinklen" style="display:block;margin-top:8px"></small></div>';
     h += '<div class="card"><h3>نسخة احتياطية</h3><small>بياناتك على الجهاز ده بس. نزّل نسخة تحتفظ بيها.</small>' +
       '<div class="row" style="margin-top:10px"><button class="btn ghost mini" data-act="backup">نزّل نسخة</button>' +
       '<button class="btn ghost mini" data-act="restore">رجّع نسخة</button></div>' +
@@ -394,7 +422,7 @@
     if (r === "t") { const c = dec(parts[1]); if (!c || c.t !== "t") { app.innerHTML = header() + '<div class="card err">الرابط مش مقروء.</div>'; return; }
       app.innerHTML = viewTeacher({ name: c.n, subject: c.sj, stage: c.st, place: c.pl, bio: c.bio, phone: c.ph, groups: c.gs || [] }, parts[1]); return; }
     if (r === "p") { app.innerHTML = viewParent(parts[1]); return; }
-    if (r === "dash") { app.innerHTML = viewDash(parts[1]); return; }
+    if (r === "dash") { app.innerHTML = viewDash(parts[1]); after(); return; }
     app.innerHTML = header() + '<div class="card err">الصفحة مش موجودة. <a href="#/">الرئيسية</a></div>';
   }
 
@@ -502,8 +530,40 @@
     document.body.removeChild(ta);
   }
 
+  async function fillLink() {
+    const box = document.getElementById("tlinkbox");
+    if (!box) return;
+    const link = await teacherLink();
+    box.textContent = link;
+    COPY["tl"] = link;
+    const btns = document.getElementById("tlinkbtns");
+    if (btns) btns.innerHTML = '<button class="btn ghost mini" data-act="copy" data-id="tl">انسخ الرابط</button>' +
+      '<a class="btn ghost mini" href="' + link.replace(/"/g, "&quot;") + '" target="_blank" rel="noopener">افتح صفحتي</a>';
+    const len = document.getElementById("tlinklen");
+    if (len) len.textContent = link.length > 480
+      ? "الرابط " + ar(link.length) + " حرف لأن بياناتك كلها جواه — كل ما تقصّر النبذة أو تقلّل المجموعات، يقصر."
+      : "طول الرابط " + ar(link.length) + " حرف.";
+  }
+
+  function after() { fillLink(); }
+
   window.addEventListener("hashchange", route);
-  route();
+  (async () => {
+    const k = QP.get("k");
+    if (k) {
+      const raw = await decodeK(k);
+      const f = raw ? raw.split("|") : null;
+      if (f) {
+        const groups = (f[6] || "").split(";").filter(Boolean).map(x => {
+          const [n, d, ti, pl, fee] = x.split("~");
+          return { name: n || "", days: d || "", time: ti || "", place: pl || "", fee: Number(fee) || 0 };
+        });
+        LINKED = { name: f[0] || "معلّم", subject: f[1] || "", stage: f[2] || "", place: f[3] || "", bio: f[4] || "", phone: f[5] || "", groups: groups };
+      }
+    }
+    BOOTED = true;
+    route();
+  })();
   if ("serviceWorker" in navigator && location.protocol === "https:") {
     window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   }
