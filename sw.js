@@ -1,5 +1,5 @@
 /* معلّم — بيشتغل من غير نت بعد أول فتح */
-const V = "moallem-v1";
+const V = "moallem-v2";
 const ASSETS = ["./", "index.html", "style.css", "app.js", "manifest.webmanifest", "icons/icon.svg",
   "fonts/cairo-arabic-400.woff2", "fonts/baloo-arabic-700.woff2"];
 self.addEventListener("install", e => {

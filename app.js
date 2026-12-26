@@ -82,8 +82,8 @@
       gr: gr, f: { paid: paid, due: due, r: fr }
     });
   }
-  function requestCode(name, phone, gid) {
-    return enc({ t: "r", n: name, p: phone, g: groupName(gid), tn: D.teacher.name });
+  function requestCode(name, phone, gname) {
+    return enc({ t: "r", n: name, p: phone, g: String(gname || ""), tn: D.teacher.name });
   }
 
   /* ---------------- أدوات واجهة ---------------- */
@@ -106,7 +106,8 @@
     html += '<section class="hero"><div class="who">' + esc(t.name) + "</div>" +
       '<div class="sub">' + esc(t.subject || "") + (t.stage ? " · " + esc(t.stage) : "") + (t.place ? " · " + esc(t.place) : "") + "</div>" +
       (t.bio ? '<div class="sub" style="margin-top:8px">' + esc(t.bio) + "</div>" : "") +
-      '<div class="meta">' + (t.groups || []).length + ' مجموعة · ' + (t.groups || []).reduce((n, g) => n, 0) + '</div>' +
+      '<div class="meta"><span>' + ar((t.groups || []).length) + ' مجموعة</span>' +
+        (code ? "" : '<span>' + ar(D.students.length) + ' طالب</span>') + '</div>' +
       "</section>";
     if (demo) html += '<div class="note" style="margin-bottom:12px"><span class="tag-demo">بيانات تجريبية</span> غيّر الاسم والمجموعات من <a href="#/dash">لوحة المعلّم</a>، وبعدها ابعت رابط صفحتك.</div>';
 
@@ -116,7 +117,7 @@
     } else {
       (t.groups || []).forEach((g, i) => {
         html += '<div class="card group"><span class="dot"></span><span class="grow"><b>' + esc(g.name) + "</b>" +
-          "<small>" + esc(g.days || "") + (g.time ? " · " + esc(g.time) : "") + (g.place ? " · " + esc(g.place) : "") + "</small></span>" +
+          "<small>" + esc(g.days || "") + (g.time ? " · <bdi>" + esc(g.time) + "</bdi>" : "") + (g.place ? " · " + esc(g.place) : "") + "</small></span>" +
           (g.fee ? '<span class="chip">' + money(g.fee) + " / شهر</span>" : "") + "</div>";
       });
     }
@@ -231,7 +232,7 @@
     D.groups.forEach(g => {
       const n = D.students.filter(s => s.groupId === g.id).length;
       h += '<div class="card group"><span class="dot"></span><span class="grow"><b>' + esc(g.name) + "</b>" +
-        "<small>" + esc(g.days || "") + (g.time ? " · " + esc(g.time) : "") + (g.place ? " · " + esc(g.place) : "") + " · " + ar(n) + " طالب</small></span>" +
+        "<small>" + esc(g.days || "") + (g.time ? " · <bdi>" + esc(g.time) + "</bdi>" : "") + (g.place ? " · " + esc(g.place) : "") + " · " + ar(n) + " طالب</small></span>" +
         '<button class="btn ghost mini" data-act="delgroup" data-id="' + g.id + '">احذف</button></div>';
     });
     return h;
